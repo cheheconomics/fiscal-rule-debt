@@ -3,19 +3,19 @@ message: "If you use this replication package, please cite this software and the
 title: "Replication package for In search of long-term balance of the government budget"
 type: software
 authors:
-  - family-names: Ablaev
-    given-names: Emil Yu.
-  - family-names: Maruev
-    given-names: Nikita A.
-  - family-names: Volkov
-    given-names: Roman G.
+  - family-names: 
+    given-names: 
+  - family-names:
+    given-names: 
+  - family-names: 
+    given-names: 
 preferred-citation:
   type: article
   title: "In search of long-term balance of the government budget"
   authors:
-    - family-names: Ablaev
-      given-names: Emil Yu.
-    - family-names: Maruev
-      given-names: Nikita A.
-    - family-names: Volkov
-      given-names: Roman G.
+    - family-names: 
+      given-names: 
+    - family-names: 
+      given-names: 
+    - family-names: 
+      given-names:
