@@ -53,4 +53,4 @@ python check_reproduction.py
 
 ## English summary
 
-Replication code for *In search of long-term balance of the government budget* by Emil Yu. Ablaev, Nikita A. Maruev and Roman G. Volkov. Run `python reproduce.py` and `python check_reproduction.py` after installing the requirements. The 25% debt-to-GDP criterion in Fig. 6 is tested at the end of 2040; the 30–45% thresholds are checked in every year from 2030 to 2040.
+Replication code for *In search of long-term balance of the government budget*. Run `python reproduce.py` and `python check_reproduction.py` after installing the requirements. The 25% debt-to-GDP criterion in Fig. 6 is tested at the end of 2040; the 30–45% thresholds are checked in every year from 2030 to 2040.
