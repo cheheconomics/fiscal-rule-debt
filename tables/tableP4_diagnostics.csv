@@ -1,0 +1,8 @@
+test,statistic,p_value
+Breusch-Pagan LM,2.1579,0.3400
+Breusch-Godfrey LM (1 lag),0.4362,0.5089
+Jarque-Bera,0.2471,0.8838
+Shapiro-Wilk,0.9875,0.9981
+Durbin-Watson,1.4174,
+R2,0.8040,
+"AR(1) of log Urals, rho",0.4408,0.0863
