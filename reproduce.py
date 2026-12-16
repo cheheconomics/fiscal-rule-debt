@@ -1,14 +1,4 @@
-"""Stochastic debt simulation for the federal budget of Russia, 2027-2040.
-
-Reproduces the calculations behind Fig. 5, 6, 7a-b and the online appendix
-(Fig. P3, P4, Tables P2-P4, P6, P7) of
-E. Yu. Ablaev, N. A. Maruev, R. G. Volkov, "In search of long-term balance of
-the government budget" (Voprosy Ekonomiki).
-
-Run:  python reproduce.py
-Output: figures/*.svg with the numbers behind each figure in figures/*.csv,
-        tables/*.csv, results/results.json.
-"""
+"""Debt simulation and figures for Ablaev, Maruev and Volkov. See README.md."""
 from pathlib import Path
 import json
 
@@ -47,7 +37,7 @@ OG = {k: v["value"] for k, v in PAR["oil_gas_revenue"].items()}
 REV = {k: v["value"] for k, v in PAR["revenue_expenditure_figure_P4"].items()}
 YEARS = range(SIM["first_year"], SIM["last_year"] + 1)
 
-# ---------------------------------------------------------------- data
+# Input data
 quarterly = pd.read_csv(DATA / "quarterly_2011_2025.csv")
 annual = quarterly.groupby("year").agg(gdp=("nominal_gdp_bn_rub", "sum"),
                                        ogr=("oil_gas_revenue_bn_rub", "sum"),
@@ -70,15 +60,15 @@ def official_row(name):
     return row.astype(float).dropna()
 
 
-# ---------------------------------------------------------------- regressions (Tables P2-P4)
-def ols(y, X, hac_lag=None):
+# Regressions for Tables P2-P4
+def ols(y, X, *, newey_west=False):
     """OLS with ordinary or Newey-West (Bartlett, lag 1, no small-sample correction) errors."""
     y, X = np.asarray(y, float), np.asarray(X, float)
     n, k = X.shape
     beta = np.linalg.lstsq(X, y, rcond=None)[0]
     e = y - X @ beta
     inv = np.linalg.inv(X.T @ X)
-    if hac_lag is None:
+    if not newey_west:
         cov = inv * (e @ e) / (n - k)
     else:
         z = X * e[:, None]
@@ -97,7 +87,7 @@ sample = annual.loc[2012:2025]
 y = np.log(sample.ogr_share.values)
 X = np.c_[np.ones(len(sample)), np.log(sample.urals.values), np.arange(len(sample))]
 reg = ols(y, X)
-reg_hac = ols(y, X, hac_lag=1)
+reg_hac = ols(y, X, newey_west=True)
 log_p = np.log(sample.urals.values)
 ar1 = ols(log_p[1:], np.c_[np.ones(len(log_p) - 1), log_p[:-1]])
 
@@ -117,10 +107,7 @@ def diagnostics(r):
     ], columns=["test", "statistic", "p_value"])
 
 
-# ---------------------------------------------------------------- shocks
-# Deviations of the effective rate and nominal growth of a resampled year k from
-# their 2013-2025 means, and the centred AR(1) residual of the log Urals price of
-# the same year k: rate, growth and oil price are drawn jointly.
+# Oil price shocks use the AR(1) residual for the same year as the rate and growth shocks.
 dev = np.log(annual.loc[2012:2025, "urals"])
 dev = dev - dev.mean()
 price_resid = (dev - OG["urals_log_ar1"] * dev.shift(1)).loc[2013:2025]
@@ -160,8 +147,7 @@ def simulate(s_rule=RULE["structural_primary_balance_from_2029_pct_gdp"], block=
         n_star = nbar * (cut / 50) ** elast                  # base oil and gas revenue
         n_act = nbar * (price / 50) ** elast                 # actual oil and gas revenue
         excess = n_act - n_star
-        # The Fund receives excess revenue and covers shortfalls until exhausted;
-        # afterwards shortfalls are borrowed.
+        # Borrow only the shortfall that would push the fund balance below zero.
         fnb = fnb / (1 + g / 100) + excess
         borrow = np.where(fnb < 0, -fnb, 0)
         fnb = np.maximum(fnb, 0)
@@ -207,7 +193,7 @@ def quantiles(o, key):
     return [[t, *np.percentile(o[t][key], [10, 25, 50, 75, 90])] for t in o]
 
 
-# ---------------------------------------------------------------- runs
+# Baseline and sensitivity runs
 main_run = simulate()
 main = {str(s): metrics(main_run if s == 0 else simulate(s_rule=s), s) for s in (0.0, 0.5, 1.0)}
 
@@ -225,9 +211,8 @@ for s in np.arange(g0, g1 + 1e-4, gs):
 p0, p1, ps = PAR["figures"]["constant_urals_prices"]["value"]
 fnb_prices = [[pc, metrics(simulate(p_const=pc), 0.0)["fnb"]] for pc in range(p0, p1 + 1, ps)]
 
-# Revenue and expenditure for Fig. P4: before 2029 the 358-FZ revenue corrected for
-# oil and gas deviations; from 2029 non-oil-gas revenue fixed at the 2029 share and
-# primary expenditure equal to non-oil-gas plus base oil and gas revenue (the rule).
+# Fig. P4: from 2029, hold non-oil-and-gas revenue fixed as a share of GDP.
+# Primary spending then uses base rather than actual oil and gas revenue.
 o = main_run
 e = OG["price_elasticity"]
 r29 = REV["revenue_2029_pct_gdp"] - OG["base_revenue_2029_pct_gdp"] * (CP["urals_usd_bbl"]["2029"] / 50) ** e
@@ -255,7 +240,7 @@ results = {"main": main, "robustness": robustness, "quantiles": Q, "probability_
 (RES / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1, default=float),
                                   encoding="utf-8")
 
-# ---------------------------------------------------------------- tables
+# Tables
 TAB.mkdir(exist_ok=True)
 names = ["Константа", "Логарифм цены Urals", "Линейный тренд"]
 pd.DataFrame({"coef": reg["beta"], "se": reg["se"], "t": reg["t"], "p": reg["p"],
@@ -281,7 +266,7 @@ pd.DataFrame([[name, *st.pearsonr(a, b), *st.spearmanr(a, b)] for name, a, b in 
              columns=["pair", "pearson", "p_pearson", "spearman", "p_spearman"]
              ).to_csv(TAB / "tableP5_shock_correlations.csv", index=False, float_format="%.3f")
 
-# ---------------------------------------------------------------- figures
+# Figures
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8,
                      "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
                      "axes.spines.top": False, "axes.spines.right": False,
@@ -293,7 +278,6 @@ RU_NUM = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace(".", ",")
 
 
 def finish(fig, path):
-    """Russian number format on every axis, then save."""
     for ax in fig.axes:
         if ax.axison:
             ax.yaxis.set_major_formatter(RU_NUM)
@@ -427,7 +411,7 @@ def fan_figure(panels, title_file, ncols):
     fig, axs = plt.subplots(nrows, ncols, figsize=(7.2, 2.3 * nrows))
     frames = []
     for ax, (key, title, start, extra, forecast) in zip(np.ravel(axs), panels):
-        if key == "primary_exp":   # deterministic under the rule: median only
+        if key == "primary_exp":  # Identical on all paths
             q = np.asarray(Q[key])
             s = official_row(start)
             t = np.r_[s.index.values, q[:, 0]]
