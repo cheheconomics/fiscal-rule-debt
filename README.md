@@ -1,6 +1,6 @@
 # Бюджетное правило и траектории госдолга
 
-Код и данные к статье Э. Ю. Аблаева, Н. А. Маруева и Р. Г. Волкова «В поисках долгосрочной сбалансированности государственного бюджета».
+Код и данные к статье «В поисках долгосрочной сбалансированности государственного бюджета».
 
 ![Рис. 6. Вероятность непревышения заданного уровня госдолга](figures/fig6_probability_by_balance.svg)
 
@@ -47,4 +47,4 @@ python check_reproduction.py
 - [Ряды для сравнения](data/official_paths_2025_2040.csv) взяты из встроенных диаграмм рукописи. Источники: ФЗ-358, [бюджетный прогноз до 2042 г., приложение 6](https://publication.pravo.gov.ru/document/0001202612140036), исполнение и оценки за 2025–2026 гг.
 - [Параметры](data/parameters.json) перенесены из расчетного пакета авторов от 25.11.2026 и сверены с контрольным прогоном. В симуляции используются заданные коэффициенты. Оценки регрессий записываются отдельно в `tables/`.
 
-Replication code and data for *In search of long-term balance of the government budget* by Emil Yu. Ablaev, Nikita A. Maruev and Roman G. Volkov.
+Replication code and data for *In search of long-term balance of the government budget*.
