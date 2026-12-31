@@ -1,4 +1,4 @@
-"""Debt simulation and figures for Ablaev, Maruev and Volkov. See README.md."""
+"""Debt simulation and figures. See README.md."""
 from pathlib import Path
 import json
 
